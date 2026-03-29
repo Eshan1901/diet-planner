@@ -190,6 +190,19 @@ function App() {
     return days[currentDayIndex]
   }
 
+  const getDayStats = (dayName) => {
+    const dayData = weekData[dayName]
+    const calories = dayData.meals.reduce((sum, meal) => sum + (Number(meal.calories) || 0), 0)
+    const totalWorkoutMinutes = dayData.workouts.reduce((sum, workout) => sum + (Number(workout.duration) || 0), 0)
+    return {
+      calories,
+      totalWorkoutMinutes,
+      mealsCount: dayData.meals.length,
+      workoutsCount: dayData.workouts.length,
+      notesLength: dayData.notes?.length || 0
+    }
+  }
+
   const navigateDay = (direction) => {
     setCurrentDayIndex(prev => {
       const newIndex = prev + direction
@@ -198,6 +211,17 @@ function App() {
       return newIndex
     })
   }
+
+  const jumpToDay = (dayName) => {
+    const targetIndex = days.indexOf(dayName)
+    if (targetIndex >= 0) {
+      setCurrentDayIndex(targetIndex)
+    }
+  }
+
+  const currentDayName = getCurrentDayName()
+  const currentDate = getCurrentDate(currentDayName)
+  const currentStats = getDayStats(currentDayName)
 
   const openModal = (type, day) => {
     setModalType(type)
@@ -327,159 +351,195 @@ function App() {
 
   return (
     <div className="app">
+      <div className="app-sheen" aria-hidden="true" />
       <div className="container">
-        <header className="header">
-          <h1>
-            <Heart className="inline" size={40} style={{ color: '#ff6b9d', marginRight: '0.5rem' }} />
-            Diet & Workout Planner
-          </h1>
-          <p>Plan your week with love, meals, and workouts! 💪</p>
-          
-          {/* Day Navigation */}
-          <div className="week-navigation">
-            <button 
-              className="nav-button"
-              onClick={() => navigateDay(-1)}
-              aria-label="Previous day"
-            >
-              <ChevronLeft size={24} />
-            </button>
-            <div className="week-display">
-              <span className="week-title">{getCurrentDayName()}</span>
-              <div style={{ fontSize: '0.9rem', opacity: 0.8, marginTop: '0.25rem' }}>
-                {getCurrentDate(getCurrentDayName())}
-              </div>
+        <header className="hero">
+          <div className="hero-text">
+            <div className="eyebrow">Weekly rhythm</div>
+            <div className="hero-title">
+              <Heart className="inline" size={40} />
+              <span>Diet & Workout Planner</span>
             </div>
-            <button 
-              className="nav-button"
-              onClick={() => navigateDay(1)}
-              aria-label="Next day"
-            >
-              <ChevronRight size={24} />
-            </button>
+            <p className="hero-subtitle">A calm place to choreograph your meals, workouts, and mindful notes.</p>
+          </div>
+          <div className="hero-actions">
+            <div className="hero-day">
+              <span className="label">Focus day</span>
+              <div className="hero-day-name">{currentDayName}</div>
+              <div className="hero-day-date">{currentDate}</div>
+            </div>
+            <div className="week-navigation">
+              <button 
+                className="nav-button"
+                onClick={() => navigateDay(-1)}
+                aria-label="Previous day"
+              >
+                <ChevronLeft size={20} />
+              </button>
+              <button 
+                className="nav-button"
+                onClick={() => navigateDay(1)}
+                aria-label="Next day"
+              >
+                <ChevronRight size={20} />
+              </button>
+            </div>
           </div>
         </header>
 
-        <div className="day-view">
-          {/* Single Day Display */}
+        <div className="day-chip-row">
+          {days.map(day => (
+            <button
+              key={day}
+              className={`day-chip ${day === currentDayName ? 'active' : ''}`}
+              onClick={() => jumpToDay(day)}
+            >
+              <span className="chip-day">{day}</span>
+              <span className="chip-date">{getCurrentDate(day)}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="stat-grid">
+          <div className="stat-card primary">
+            <div className="stat-label">Total calories</div>
+            <div className="stat-value">{currentStats.calories || 0}</div>
+            <div className="stat-meta">planned for {currentDayName}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Meals</div>
+            <div className="stat-value">{currentStats.mealsCount}</div>
+            <div className="stat-meta">detailed for the day</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Workout minutes</div>
+            <div className="stat-value">{currentStats.totalWorkoutMinutes}</div>
+            <div className="stat-meta">across {currentStats.workoutsCount} sessions</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Notes</div>
+            <div className="stat-value">{currentStats.notesLength}</div>
+            <div className="stat-meta">characters logged</div>
+          </div>
+        </div>
+
+        <div className="day-layout">
           <div className="day-card-large">
             <div className="day-header-large">
-              <div className="day-name-large">{getCurrentDayName()}</div>
-              <div className="day-date-large">{getCurrentDate(getCurrentDayName())}</div>
+              <div>
+                <div className="eyebrow">Plan canvas</div>
+                <div className="day-name-large">{currentDayName}</div>
+                <div className="day-date-large">{currentDate}</div>
+              </div>
+              <div className="pill-list">
+                <span className="pill">Meals · {currentStats.mealsCount}</span>
+                <span className="pill">Workouts · {currentStats.workoutsCount}</span>
+              </div>
             </div>
-            
+
             <div className="day-content-large">
-              {/* Meals Section */}
               <div className="section">
                 <div className="section-title">
-                  <UtensilsCrossed size={24} />
-                  Meals
+                  <UtensilsCrossed size={22} />
+                  <div>
+                    <div>Meals</div>
+                    <small className="section-hint">Nourish with balance and color</small>
+                  </div>
                 </div>
                 <div className="meals-list">
-                  {weekData[getCurrentDayName()].meals.length === 0 ? (
+                  {weekData[currentDayName].meals.length === 0 ? (
                     <div className="empty-state">No meals planned for today</div>
                   ) : (
-                    weekData[getCurrentDayName()].meals.map(meal => (
+                    weekData[currentDayName].meals.map(meal => (
                       <div key={meal.id} className="meal-item">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                              <span>{mealEmojis[meal.type]}</span>
-                              <strong>{meal.type}:</strong>
-                              {meal.calories && (
-                                <span className="calories-badge">{meal.calories} cal</span>
-                              )}
-                            </div>
-                            <div style={{ color: '#475569', fontSize: '0.9rem' }}>{meal.food}</div>
+                        <div className="item-head">
+                          <div className="item-title">
+                            <span className="emoji">{mealEmojis[meal.type]}</span>
+                            <span className="item-type">{meal.type}</span>
+                            {meal.calories && (
+                              <span className="calories-badge">{meal.calories} cal</span>
+                            )}
                           </div>
                           <button 
-                            onClick={() => removeItem(getCurrentDayName(), 'meals', meal.id)}
-                            style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.25rem' }}
+                            onClick={() => removeItem(currentDayName, 'meals', meal.id)}
+                            className="icon-button danger"
+                            aria-label="Remove meal"
                           >
                             <X size={16} />
                           </button>
                         </div>
+                        <div className="item-body">{meal.food}</div>
                       </div>
                     ))
                   )}
                 </div>
                 <button 
                   className="add-button"
-                  onClick={() => openModal('meal', getCurrentDayName())}
+                  onClick={() => openModal('meal', currentDayName)}
                 >
-                  <Plus size={16} style={{ marginRight: '0.5rem' }} />
-                  Add Meal
+                  <Plus size={16} />
+                  Add meal
                 </button>
               </div>
 
-              {/* Workouts Section */}
               <div className="section">
                 <div className="section-title">
-                  <Dumbbell size={24} />
-                  Workouts
+                  <Dumbbell size={22} />
+                  <div>
+                    <div>Workouts</div>
+                    <small className="section-hint">Stack your sessions with intention</small>
+                  </div>
                 </div>
                 <div className="workout-list">
-                  {weekData[getCurrentDayName()].workouts.length === 0 ? (
+                  {weekData[currentDayName].workouts.length === 0 ? (
                     <div className="empty-state">No workouts planned for today</div>
                   ) : (
-                    weekData[getCurrentDayName()].workouts.map(workout => (
+                    weekData[currentDayName].workouts.map(workout => (
                       <div key={workout.id} className="workout-item">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                              <span>{workoutEmojis[workout.type] || '🏋️'}</span>
-                              <strong>{workout.session}:</strong>
-                              <span className={`difficulty-badge difficulty-${workout.difficulty.toLowerCase()}`}>
-                                {workout.difficulty}
-                              </span>
-                            </div>
-                            <div style={{ color: '#475569', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
-                              {workout.type}
-                            </div>
-                            <div style={{ color: '#64748b', fontSize: '0.8rem' }}>
-                              Duration: {workout.duration} minutes
-                            </div>
+                        <div className="item-head">
+                          <div className="item-title">
+                            <span className="emoji">{workoutEmojis[workout.type] || '🏋️'}</span>
+                            <span className="item-type">{workout.session}</span>
+                            <span className={`difficulty-badge difficulty-${workout.difficulty.toLowerCase()}`}>
+                              {workout.difficulty}
+                            </span>
                           </div>
                           <button 
-                            onClick={() => removeItem(getCurrentDayName(), 'workouts', workout.id)}
-                            style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.25rem' }}
+                            onClick={() => removeItem(currentDayName, 'workouts', workout.id)}
+                            className="icon-button danger"
+                            aria-label="Remove workout"
                           >
                             <X size={16} />
                           </button>
                         </div>
+                        <div className="item-body">{workout.type}</div>
+                        <div className="item-meta">Duration: {workout.duration} minutes</div>
                       </div>
                     ))
                   )}
                 </div>
                 <button 
                   className="add-button"
-                  onClick={() => openModal('workout', getCurrentDayName())}
+                  onClick={() => openModal('workout', currentDayName)}
                 >
-                  <Plus size={16} style={{ marginRight: '0.5rem' }} />
-                  Add Workout
+                  <Plus size={16} />
+                  Add workout
                 </button>
               </div>
 
-              {/* Notes Section */}
               <div className="section notes-section">
                 <div className="section-title">
-                  <StickyNote size={24} />
-                  Notes
+                  <StickyNote size={22} />
+                  <div>
+                    <div>Notes</div>
+                    <small className="section-hint">Capture reminders, mood, or wins</small>
+                  </div>
                 </div>
                 <textarea
                   placeholder="Add motivational quotes, reminders, or special notes for today..."
-                  value={weekData[getCurrentDayName()].notes}
-                  onChange={(e) => updateNotes(getCurrentDayName(), e.target.value)}
-                  style={{
-                    width: '100%',
-                    border: 'none',
-                    background: 'transparent',
-                    resize: 'vertical',
-                    minHeight: '100px',
-                    fontFamily: 'inherit',
-                    fontSize: '1rem',
-                    color: '#667eea'
-                  }}
+                  value={weekData[currentDayName].notes}
+                  onChange={(e) => updateNotes(currentDayName, e.target.value)}
+                  className="note-area"
                 />
               </div>
             </div>
@@ -487,13 +547,12 @@ function App() {
         </div>
       </div>
 
-      {/* Modal */}
       {showModal && (
         <div className="modal">
           <div className="modal-content">
             <div className="modal-header">
               <h2 className="modal-title">
-                Add {modalType === 'meal' ? 'Meal' : 'Workout'} - {selectedDay}
+                Add {modalType === 'meal' ? 'Meal' : 'Workout'} · {selectedDay}
               </h2>
               <button className="close-button" onClick={closeModal}>
                 <X size={24} />
@@ -522,7 +581,7 @@ function App() {
                   
                   {formData.mealType && (
                     <div className="form-group">
-                      <div style={{ display: 'flex', gap: '1rem', marginBottom: '0.5rem' }}>
+                      <div className="radio-row">
                         <label>
                           <input
                             type="radio"
